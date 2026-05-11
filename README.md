@@ -1,46 +1,56 @@
 # 🚀 Astro Airflow Pipelines
 
-> A complete, production-ready data pipeline that extracts CSV data, applies transformation logic, and loads it into PostgreSQL — orchestrated end-to-end with Apache Airflow and the Astro CLI.
+> A complete, production-ready data pipeline that extracts data from both CSV files and a REST API, applies transformation and validation logic, and loads the results into PostgreSQL — orchestrated end-to-end with Apache Airflow and the Astro CLI.
 
 ---
 
 ## 📌 Overview
 
-This project implements a fully orchestrated ETL pipeline built on **Apache Airflow** (via the **Astro CLI**). It reads structured data from **CSV files**, applies transformation and validation logic, and loads the results into a **PostgreSQL** database using an **incremental loading strategy** to avoid redundant ingestion. Pipeline runs are fully tracked with structured logging for observability.
+This project implements a fully orchestrated ETL pipeline built on **Apache Airflow** (via the **Astro CLI**). It extracts data from two sources — a local **CSV file** (`retail_sales.csv`) and the **DummyJSON REST API** (`dummyjson.com/products`) — applies transformation and validation logic, and loads the results into a **PostgreSQL** database using an **incremental loading strategy** to avoid redundant ingestion. The API extractor includes automatic retry logic with exponential backoff for resilient HTTP requests. Pipeline runs are fully tracked with structured logging for observability.
 
 ---
 
 ## 🏗️ Pipeline Architecture
 
 ```
-┌─────────────┐
-│  CSV Files  │
-└──────┬──────┘
-       ▼
-┌──────────────────┐
-│  Extract Task    │  Read & parse CSV files
-└──────┬───────────┘
-       ▼
-┌──────────────────┐
-│ Transform Task   │  Clean, validate & shape data
-└──────┬───────────┘
-       ▼
-┌──────────────────┐
-│  Incremental     │  Load only new/changed records
-│  Load to PG      │  via watermark + upsert logic
-└──────┬───────────┘
-       ▼
-┌──────────────────┐
-│  Logging &       │  Structured run-level monitoring
-│  Monitoring      │
-└──────────────────┘
+┌─────────────────┐       ┌───────────────────────┐
+│   CSV File      │       │  DummyJSON REST API   │
+│ retail_sales.csv│       │ dummyjson.com/products│
+└────────┬────────┘       └──────────┬────────────┘
+         │                           │
+         │    (with retry + backoff) │
+         └──────────────┬────────────┘
+                        ▼
+              ┌──────────────────┐
+              │  Extract Tasks   │  extract.py
+              └────────┬─────────┘
+                       ▼
+              ┌──────────────────┐
+              │ Transform Task   │  transform.py
+              └────────┬─────────┘
+                       ▼
+              ┌──────────────────┐
+              │  Validate Task   │  validate.py
+              └────────┬─────────┘
+                       ▼
+              ┌──────────────────┐
+              │ Incremental Load │  load_postgre.py
+              │   to PostgreSQL  │  upsert + watermark
+              └────────┬─────────┘
+                       ▼
+              ┌──────────────────┐
+              │   Logging &      │  Structured monitoring
+              │   Monitoring     │
+              └──────────────────┘
 ```
 
 ---
 
 ## ✨ Features
 
-- **CSV extraction** — reads and parses flat files with configurable column mapping
+- **Dual-source extraction** — ingests from a local CSV file (`retail_sales.csv`) and the DummyJSON REST API (`/products` endpoint)
+- **Resilient HTTP requests** — API extractor uses `requests` with automatic retry (5 attempts, exponential backoff) and a custom User-Agent header
+- **Validation layer** — dedicated `validate.py` step checks data quality before loading
 - **Incremental loading** — watermark-based logic loads only new records, preventing full reloads
 - **PostgreSQL integration** — structured target tables with upsert (INSERT ... ON CONFLICT) patterns
 - **DAG orchestration** — modular Airflow DAG with clear task dependencies and scheduling
@@ -55,7 +65,8 @@ This project implements a fully orchestrated ETL pipeline built on **Apache Airf
 |---|---|
 | Orchestration | Apache Airflow 2.x |
 | Local Runtime | Astro CLI (Astronomer) |
-| Data Source | CSV files |
+| Data Sources | CSV file, REST API (DummyJSON) |
+| HTTP Client | Python `requests` + `urllib3` Retry |
 | Target Database | PostgreSQL |
 | Containerization | Docker |
 | Monitoring | Python logging |
@@ -71,7 +82,7 @@ astro-airflow-pipelines/
 ├── include/                 # Shared logic and utilities
 │   ├── data/                # Source data files
 │   │   └── retail_sales.csv # Raw retail sales dataset
-│   ├── extract.py           # CSV reading and parsing
+│   ├── extract.py           # CSV & REST API extraction with retry logic
 │   ├── transform.py         # Data cleaning and shaping
 │   ├── validate.py          # Data quality checks
 │   └── load_postgre.py      # PostgreSQL loading & upsert
@@ -261,4 +272,3 @@ Logs are viewable in the Airflow task log panel or via container stdout.
 **Ali Essam**  
 
 [![GitHub](https://img.shields.io/badge/GitHub-ali--essam2002-181717?style=flat&logo=github)](https://github.com/ali-essam2002)
-
