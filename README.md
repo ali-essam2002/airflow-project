@@ -69,16 +69,18 @@ astro-airflow-pipelines/
 ├── dags/                    # Airflow DAG definitions
 │   └── retail_etl_dag.py    # Main ETL DAG
 ├── include/                 # Shared logic and utilities
-│   ├── extractor.py         # CSV reading and parsing
-│   ├── loader.py            # PostgreSQL loading & upsert
-│   └── utils.py             # Logging, config, watermark helpers
+│   ├── data/                # Source data files
+│   │   └── retail_sales.csv # Raw retail sales dataset
+│   ├── extract.py           # CSV reading and parsing
+│   ├── transform.py         # Data cleaning and shaping
+│   ├── validate.py          # Data quality checks
+│   └── load_postgre.py      # PostgreSQL loading & upsert
 ├── tests/                   # Unit tests
 ├── .astro/                  # Astro CLI project config
 ├── Dockerfile               # Custom Airflow image
 ├── requirements.txt         # Python dependencies
 └── README.md
 ```
-
 ---
 
 ## ⚡ Getting Started
