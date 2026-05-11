@@ -180,6 +180,56 @@ astro dev run dags trigger retail_etl_dag
 
 ---
 
+## 🗄️ Database Schema
+
+The pipeline loads into a **`retail_dw`** PostgreSQL database with two tables:
+
+### `dim_products`
+Stores the product dimension — one row per product.
+
+| Column | Type | Description |
+|---|---|---|
+| `product_id` | INT | Primary key |
+| `title` | VARCHAR | Product name |
+| `category` | VARCHAR | Product category (beauty, fragrances, furniture, groceries, …) |
+| `price` | NUMERIC | Unit price |
+| `quantity` | INT | Available quantity |
+
+**Sample data:**
+```
+ product_id |                   title                   |  category  |  price
+------------+-------------------------------------------+------------+---------
+          1 | Essence Mascara Lash Princess             | beauty     |    9.99
+          6 | Calvin Klein CK One                       | fragrances |   49.99
+         11 | Annibale Colombo Bed                      | furniture  | 1899.99
+         16 | Apple                                     | groceries  |    1.99
+```
+
+---
+
+### `fact_sales`
+Stores transactional sales records — one row per sale.
+
+| Column | Type | Description |
+|---|---|---|
+| `sale_id` | INT | Primary key |
+| `product_id` | INT | FK → `dim_products.product_id` |
+| `customer_id` | INT | Customer identifier |
+| `quantity` | INT | Units sold |
+| `price` | NUMERIC | Sale price |
+| `sale_date` | DATE | Date of transaction |
+
+**Sample data:**
+```
+ sale_id | product_id | customer_id | quantity | price | sale_date
+---------+------------+-------------+----------+-------+------------
+       1 |        101 |        1001 |        2 | 300.0 | 2025-01-01
+       2 |        102 |        1002 |        1 | 150.0 | 2025-01-02
+       3 |        103 |        1003 |        5 | 200.0 | 2025-01-03
+```
+
+---
+
 ## 🔄 Incremental Load Logic
 
 The pipeline uses a **high-watermark pattern**:
