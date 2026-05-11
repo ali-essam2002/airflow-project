@@ -81,6 +81,7 @@ astro-airflow-pipelines/
 ├── requirements.txt         # Python dependencies
 └── README.md
 ```
+
 ---
 
 ## ⚡ Getting Started
@@ -119,7 +120,47 @@ astro dev start
 The Airflow UI will be available at **http://localhost:8080**  
 Default credentials: `admin` / `admin`
 
-### 4. Add the PostgreSQL connection
+### 4. Set up PostgreSQL inside Docker
+
+Once the Astro environment is running, configure the PostgreSQL container:
+
+```bash
+# Access the PostgreSQL container
+docker exec -it airflow_6d7b1c-postgres-1 bash
+
+# Connect as the default postgres superuser
+psql -U postgres
+```
+
+Run the following SQL to create the Airflow user and database:
+
+```sql
+-- Create the airflow user
+CREATE USER airflow WITH PASSWORD 'airflow';
+
+-- Grant database creation privilege
+ALTER USER airflow CREATEDB;
+
+-- Create the airflow database
+CREATE DATABASE airflow OWNER airflow;
+
+-- Grant full privileges
+GRANT ALL PRIVILEGES ON DATABASE airflow TO airflow;
+
+-- Verify users
+\du
+
+-- Exit
+\q
+```
+
+Then reconnect as the `airflow` user to verify:
+
+```bash
+psql -U airflow -d airflow
+```
+
+### 5. Add the PostgreSQL connection in Airflow
 
 In the Airflow UI, go to **Admin → Connections** and create:
 
@@ -129,12 +170,12 @@ In the Airflow UI, go to **Admin → Connections** and create:
 | Conn Type | `Postgres` |
 | Host / Port / Schema | from your `.env` |
 
-### 5. Drop your CSV file and trigger the DAG
+### 6. Drop your CSV file and trigger the DAG
 
 Place your source CSV in the configured input directory, then trigger via UI or CLI:
 
 ```bash
-astro dev run dags trigger csv_pipeline_dag
+astro dev run dags trigger retail_etl_dag
 ```
 
 ---
@@ -170,6 +211,4 @@ Logs are viewable in the Airflow task log panel or via container stdout.
 **Ali Essam**  
 
 [![GitHub](https://img.shields.io/badge/GitHub-ali--essam2002-181717?style=flat&logo=github)](https://github.com/ali-essam2002)
-
----
 
